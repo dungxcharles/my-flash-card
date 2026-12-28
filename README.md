@@ -1,31 +1,42 @@
-# Flashcard Nhật – Việt (955 từ) — Vercel Cloud Sync
+# Flashcard Nhật – Việt (955 từ) — Cloudflare Pages Cloud Sync
 
-Bản web app kèm backend Serverless (`/api/sync`) lưu dữ liệu nhóm, thẻ đã phân loại và tiến độ học lên **Upstash Redis** (miễn phí trên Vercel). Mở bằng bất kỳ trình duyệt hay điện thoại nào cũng tự đồng bộ.
+Ứng dụng web học flashcard Nhật – Việt (955 từ) kèm backend **Cloudflare Pages Functions** (`/api/sync`) lưu dữ liệu nhóm, thẻ đã phân loại và tiến độ học lên **Cloudflare Workers KV** (miễn phí). Mở trên máy tính hay điện thoại đều tự động đồng bộ.
+
+- **Link sử dụng:** https://my-flash-card.pages.dev/
+- **Không cần cài package:** Thuần HTML tĩnh + Cloudflare Pages Functions, không cần `npm install` hay `node_modules`.
 
 ## Cấu trúc thư mục
-```
-flashcard-vercel/
+
+```text
+.
 ├── public/
-│   └── index.html    # Giao diện flashcard + auto Cloud Sync
-├── api/
-│   └── sync.js       # Vercel Serverless Function (GET / POST)
+│   └── index.html          # Giao diện flashcard + auto Cloud Sync
+├── functions/
+│   └── api/
+│       └── sync.js         # Cloudflare Pages Function (GET / POST /api/sync)
 ├── package.json
-└── vercel.json
+└── README.md
 ```
 
-## Cách deploy miễn phí lên Vercel (3 phút)
+## Cách deploy miễn phí trên Cloudflare Pages
 
-1. **Đẩy code lên GitHub**
-   Giải nén thư mục này và push lên một repo GitHub mới (có thể để Private).
+1. **Tạo Workers KV Namespace**
+   - Vào [dash.cloudflare.com](https://dash.cloudflare.com) → **Storage & Databases → Workers KV** → **Create a namespace** → đặt tên `FLASHCARD_KV`.
 
-2. **Import vào Vercel**
-   - Vào [vercel.com](https://vercel.com) → **Add New → Project** → chọn repo vừa tạo → nhấn **Deploy**.
+2. **Tạo dự án Cloudflare Pages từ GitHub**
+   - Vào **Workers & Pages → Create → Pages → Import an existing Git repository** → chọn repo này (nhánh `main`).
+   - Cấu hình build:
+     - **Framework preset:** `None`
+     - **Build command:** *(để trống)*
+     - **Build output directory:** `public`
+   - Bấm **Save and Deploy**.
 
-3. **Gắn Database miễn phí (Upstash Redis)**
-   - Trong dashboard của project vừa deploy, mở tab **Storage** → **Create Database** → chọn **Upstash Redis** (gói Free) → chọn region gần Việt Nam (ví dụ Singapore `ap-southeast-1`) → nhấn **Connect to Project**.
-   - Vercel sẽ tự động thêm 2 biến môi trường `UPSTASH_REDIS_REST_URL` và `UPSTASH_REDIS_REST_TOKEN`.
-   - Vào tab **Deployments** → nhấn dấu `...` ở bản deploy mới nhất → **Redeploy** để nhận biến môi trường.
+3. **Gắn KV Binding `FLASHCARD_KV`**
+   - Trong trang dự án vừa tạo, vào **Settings → Bindings** → **Add** → chọn **KV namespace**.
+   - **Variable name:** `FLASHCARD_KV`
+   - **KV namespace:** chọn `FLASHCARD_KV` (gắn cho cả **Production** và **Preview**) → **Save**.
+   - Vào **Deployments** → bấm **Retry deployment** ở bản deploy mới nhất để áp dụng binding.
 
-4. *(Tùy chọn)* **Đặt mật khẩu đồng bộ**
-   - Nếu không muốn người lạ biết link web sửa mất dữ liệu của bạn: vào **Settings → Environment Variables**, thêm biến `SYNC_SECRET` = mật khẩu bạn chọn rồi Redeploy.
-   - Khi mở web, bấm vào nút `🔒 Cần mã đồng bộ` ở góc trên để nhập mã 1 lần duy nhất cho mỗi thiết bị.
+4. *(Tùy chọn)* **Đặt mật khẩu đồng bộ (`SYNC_SECRET`)**
+   - Nếu không muốn người lạ có link chỉnh sửa dữ liệu của bạn: vào **Settings → Variables and Secrets** → thêm biến `SYNC_SECRET` = mật khẩu bạn chọn → **Save** → **Retry deployment**.
+   - Khi mở web lần đầu trên mỗi thiết bị, bấm biểu tượng `🔒` ở góc trên để nhập mã 1 lần duy nhất.
