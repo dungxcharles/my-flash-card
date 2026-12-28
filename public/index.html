@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Flashcard Từ Vựng Nhật - Việt (955 từ • Phân Nhóm)</title>
 <style>
   :root {
@@ -317,10 +317,21 @@
 
   /* Flashcard 3D */
   .stage {
-    perspective: 1400px;
+    position: relative;
     width: 100%;
     max-width: 740px;
     margin: 6px auto 0;
+  }
+  .card-swipe-wrap {
+    perspective: 1400px;
+    width: 100%;
+    will-change: transform, opacity;
+  }
+  .card-swipe-wrap.animating {
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+  }
+  .swipe-indicator {
+    display: none;
   }
   .card {
     position: relative;
@@ -779,11 +790,390 @@
     transform: translateX(-50%) translateY(0);
   }
 
-  @media (max-width: 640px) {
-    .card { min-height: 300px; }
-    .card-face { padding: 16px 14px; }
-    .search-input { width: 100%; }
-    .group-bar-actions { width: 100%; justify-content: flex-end; }
+  /* Desktop keeps everything unchanged; mobile-only helpers hidden on desktop */
+  .mobile-only { display: none; }
+  .mobile-collapsible-filters { display: contents; }
+  .swap-short { display: none; }
+  .hint-mobile { display: none; }
+
+  @media (max-width: 768px) {
+    body {
+      overscroll-behavior-x: none;
+    }
+
+    .mobile-only { display: flex; }
+    .swap-full { display: none; }
+    .swap-short { display: inline; }
+    .hint-desktop { display: none; }
+    .hint-mobile { display: inline; }
+
+    /* Compact sticky header */
+    header {
+      padding: 8px 12px;
+    }
+    .header-inner {
+      gap: 8px;
+    }
+    .brand {
+      gap: 6px;
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .brand h1 {
+      font-size: 0.98rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+    .header-actions {
+      width: 100%;
+      gap: 5px;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+    }
+    .header-actions .sync-pill {
+      padding: 5px 8px;
+      font-size: 0.72rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .header-actions .btn {
+      padding: 5px 8px;
+      font-size: 0.76rem;
+      border-radius: 9px;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    #btnSwapAll {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Tighter main container + bottom room for fixed thumb dock */
+    main {
+      padding: 10px 12px calc(134px + env(safe-area-inset-bottom, 0px));
+      gap: 10px;
+      overflow-x: clip;
+    }
+    main.list-mode {
+      padding-bottom: 24px;
+    }
+
+    /* Mobile filter trigger bar (always 1 slim row above the card) */
+    .mobile-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .mobile-filter-toggle {
+      flex: 1;
+      min-width: 0;
+      justify-content: space-between;
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      border-radius: 12px;
+      background: var(--surface);
+      touch-action: manipulation;
+    }
+    .mobile-filter-toggle-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: left;
+    }
+    .mobile-filter-toggle.has-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .mobile-shuffle-btn {
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      border-radius: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+
+    /* Collapsible filters drawer on mobile */
+    .mobile-collapsible-filters {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mobile-collapsible-filters.open {
+      display: flex;
+    }
+
+    .controls-bar {
+      padding: 10px 12px;
+      gap: 8px;
+    }
+    .controls-bar .control-group {
+      width: 100%;
+      gap: 8px;
+    }
+    .controls-bar select {
+      flex: 1 1 46%;
+      min-width: 0;
+      font-size: 0.85rem;
+      padding: 8px 9px;
+    }
+    .search-input {
+      width: 100%;
+      font-size: 0.9rem;
+    }
+    .controls-bar .control-group:last-child .btn {
+      flex: 1;
+      font-size: 0.84rem;
+      padding: 9px 10px;
+    }
+
+    .group-filter-bar {
+      padding: 10px 12px;
+      gap: 8px;
+    }
+    .group-pills {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+      width: 100%;
+    }
+    .group-pills::-webkit-scrollbar { display: none; }
+    .group-pill {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+    }
+    .group-bar-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .mode-banner {
+      padding: 9px 12px;
+      font-size: 0.82rem;
+      gap: 8px;
+    }
+
+    /* Compact progress */
+    .progress-wrap {
+      gap: 5px;
+    }
+    .progress-stats {
+      font-size: 0.8rem;
+    }
+    .progress-bar {
+      height: 5px;
+    }
+
+    /* Flashcard optimized for thumb & swipe */
+    .stage {
+      margin: 4px auto 0;
+      touch-action: pan-y;
+      overflow: visible;
+    }
+    .card {
+      min-height: min(44vh, 320px);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card-face {
+      padding: 14px 16px;
+      border-radius: 16px;
+    }
+    .card-top {
+      font-size: 0.74rem;
+      gap: 6px;
+    }
+    .side-pill {
+      padding: 2px 8px;
+      font-size: 0.74rem;
+    }
+    .card-body {
+      padding: 12px 4px;
+      gap: 10px;
+    }
+    .vi-text {
+      font-size: clamp(1.35rem, 6vw, 1.85rem);
+    }
+    .jp-main {
+      font-size: clamp(1.8rem, 8vw, 2.6rem);
+    }
+    .jp-hira {
+      font-size: clamp(1.02rem, 4.4vw, 1.32rem);
+      padding: 5px 12px;
+    }
+    .card-bottom {
+      font-size: 0.74rem;
+      gap: 8px;
+    }
+
+    /* Swipe feedback pill floating over card while dragging */
+    .swipe-indicator {
+      display: flex;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%) scale(0.9);
+      z-index: 5;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    .swipe-indicator.left { left: 10px; }
+    .swipe-indicator.right { right: 10px; }
+    .swipe-indicator.visible {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+
+    /* Quick tag bar: single horizontal scrollable strip directly below card */
+    .quick-tag-bar {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      gap: 6px;
+    }
+    .quick-tag-bar::-webkit-scrollbar { display: none; }
+    .quick-tag-label {
+      font-size: 0.76rem;
+      flex-shrink: 0;
+    }
+    .quick-tag-list {
+      flex-wrap: nowrap;
+      flex: 0 0 auto;
+    }
+    .tag-check-chip, .tag-add-mini {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      touch-action: manipulation;
+    }
+
+    /* Fixed Bottom Thumb Dock: all action & navigation buttons close together within easy thumb reach */
+    .nav-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: none;
+      margin: 0;
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -8px 24px rgba(15, 23, 42, 0.12);
+      z-index: 30;
+      flex-direction: column-reverse;
+      align-items: stretch;
+      gap: 8px;
+    }
+    [data-theme="dark"] .nav-bar {
+      box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+    }
+    body.mobile-typing .nav-bar {
+      display: none;
+    }
+    .nav-bar .nav-group {
+      width: 100%;
+      gap: 8px;
+    }
+    .nav-bar .btn {
+      min-height: 46px;
+      border-radius: 12px;
+      font-size: 0.94rem;
+      padding: 10px 12px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Bottom row: Prev | Jump | Next (prominent, large thumb targets) */
+    #btnPrev, #btnNext {
+      flex: 1;
+      min-height: 50px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    #btnNext {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    #btnNext:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    #btnPrev {
+      background: var(--surface-2);
+      border-color: var(--border);
+    }
+    .jump-input {
+      width: 66px;
+      min-height: 50px;
+      font-size: 0.96rem;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 6px;
+      flex-shrink: 0;
+    }
+    /* Top row of dock: Review | Known side-by-side */
+    #btnMarkReview, #btnMarkKnown {
+      flex: 1;
+      min-height: 42px;
+      font-size: 0.88rem;
+      padding: 8px 10px;
+    }
+    #btnMarkReview.is-selected {
+      border-color: var(--amber);
+      box-shadow: inset 0 0 0 1.5px var(--amber);
+    }
+    #btnMarkKnown.is-selected {
+      border-color: var(--green);
+      box-shadow: inset 0 0 0 1.5px var(--green);
+    }
+
+    /* Hide desktop keyboard shortcuts hint on mobile */
+    .shortcuts {
+      display: none;
+    }
+
+    /* Keep toast cleanly above bottom dock */
+    .toast {
+      bottom: calc(134px + env(safe-area-inset-bottom, 0px));
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    /* Smooth horizontal scroll for list table on narrow screens */
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      max-height: 68vh;
+    }
+    th, td {
+      padding: 8px;
+      font-size: 0.84rem;
+    }
   }
 
   .sync-pill {
@@ -819,7 +1209,7 @@
     <div class="header-actions">
       <button class="sync-pill" id="btnSyncStatus" title="Trạng thái đồng bộ Cloud — nhấn để đồng bộ ngay">💾 Chế độ Local</button>
       <button class="btn btn-primary" id="btnSwapAll" title="Đảo chiều mặt trên / mặt dưới cho toàn bộ bộ thẻ (Phím R)">
-        ⇄ Lật ngược toàn bộ (Việt → Nhật)
+        <span class="swap-full">⇄ Lật ngược toàn bộ (Việt → Nhật)</span><span class="swap-short">⇄ Việt → Nhật</span>
       </button>
       <button class="btn" id="btnViewToggle">☰ Danh sách</button>
       <button class="btn" id="btnTheme" title="Đổi giao diện Sáng / Tối">🌙</button>
@@ -827,7 +1217,16 @@
   </div>
 </header>
 
-<main>
+<main id="mainEl">
+  <div class="mobile-filter-bar mobile-only">
+    <button type="button" class="btn mobile-filter-toggle" id="btnMobileFilters" aria-expanded="false" aria-controls="mobileFiltersPanel">
+      <span class="mobile-filter-toggle-text" id="mobileFilterSummary">🔍 Bộ lọc & Nhóm · Tất cả 15 bài</span>
+      <span id="mobileFilterChevron">▾</span>
+    </button>
+    <button type="button" class="btn mobile-shuffle-btn" id="btnMobileShuffle" title="Xáo trộn thứ tự">🔀 Xáo trộn</button>
+  </div>
+
+  <div class="mobile-collapsible-filters" id="mobileFiltersPanel">
   <div class="controls-bar">
     <div class="control-group">
       <select id="lessonSelect" title="Chọn bài học"></select>
@@ -876,6 +1275,7 @@
       </label>
     </div>
   </div>
+  </div>
 
   <div class="study-view" id="studyView">
     <div class="progress-wrap">
@@ -887,6 +1287,9 @@
     </div>
 
     <div class="stage" id="stage">
+      <div class="swipe-indicator left" id="swipeIndicatorPrev">← Trước</div>
+      <div class="swipe-indicator right" id="swipeIndicatorNext">Sau →</div>
+      <div class="card-swipe-wrap" id="cardSwipeWrap">
       <div class="card" id="flashcard">
         <div class="card-face card-front">
           <div class="card-top">
@@ -899,7 +1302,7 @@
           <div class="card-body" id="frontBody"></div>
           <div class="card-bottom">
             <span id="frontStatus"></span>
-            <span>Nhấn vào thẻ hoặc phím Space để lật</span>
+            <span><span class="hint-desktop">Nhấn vào thẻ hoặc phím Space để lật</span><span class="hint-mobile">Chạm để lật · Vuốt trái/phải đổi thẻ</span></span>
           </div>
         </div>
         <div class="card-face card-back">
@@ -913,9 +1316,10 @@
           <div class="card-body" id="backBody"></div>
           <div class="card-bottom">
             <span id="backStatus"></span>
-            <span>Nhấn vào thẻ để lật lại</span>
+            <span><span class="hint-desktop">Nhấn vào thẻ để lật lại</span><span class="hint-mobile">Chạm để lật lại · Vuốt trái/phải đổi thẻ</span></span>
           </div>
         </div>
+      </div>
       </div>
     </div>
 
@@ -1091,6 +1495,18 @@ const quickTagList = document.getElementById('quickTagList');
 
 const studyView = document.getElementById('studyView');
 const listView = document.getElementById('listView');
+const mainEl = document.getElementById('mainEl');
+const mobileFiltersPanel = document.getElementById('mobileFiltersPanel');
+const btnMobileFilters = document.getElementById('btnMobileFilters');
+const mobileFilterSummary = document.getElementById('mobileFilterSummary');
+const mobileFilterChevron = document.getElementById('mobileFilterChevron');
+const btnMobileShuffle = document.getElementById('btnMobileShuffle');
+const stage = document.getElementById('stage');
+const cardSwipeWrap = document.getElementById('cardSwipeWrap');
+const swipeIndicatorPrev = document.getElementById('swipeIndicatorPrev');
+const swipeIndicatorNext = document.getElementById('swipeIndicatorNext');
+const btnMarkReview = document.getElementById('btnMarkReview');
+const btnMarkKnown = document.getElementById('btnMarkKnown');
 const listBody = document.getElementById('listBody');
 const bulkInfo = document.getElementById('bulkInfo');
 const bulkGroupSelect = document.getElementById('bulkGroupSelect');
@@ -1446,8 +1862,37 @@ function applyFilters(resetIndex = true) {
     currentIndex = 0;
   }
   totalBadge.textContent = `${filteredCards.length} / ${ALL_CARDS.length} từ`;
+  updateMobileFilterSummary();
   renderGroupFilterBar();
   render();
+}
+
+function updateMobileFilterSummary() {
+  const parts = [];
+  const lessonVal = lessonSelect.value;
+  const statusVal = statusSelect.value;
+  const q = searchInput.value.trim();
+
+  if (lessonVal && lessonVal !== 'ALL') {
+    parts.push(lessonVal.split(' ')[0]);
+  }
+  if (activeGroupFilter === 'UNASSIGNED') {
+    parts.push('Chưa phân nhóm');
+  } else if (activeGroupFilter !== 'ALL') {
+    const g = groups.find(x => x.id === activeGroupFilter);
+    if (g) parts.push(g.name);
+  }
+  if (statusVal !== 'all') {
+    const opt = statusSelect.options[statusSelect.selectedIndex];
+    if (opt) parts.push(opt.textContent);
+  }
+  if (q) parts.push(`"${q}"`);
+
+  const hasActive = parts.length > 0 || sortSelect.value !== 'default';
+  btnMobileFilters.classList.toggle('has-active', hasActive);
+  mobileFilterSummary.textContent = parts.length > 0
+    ? `🔍 Lọc: ${parts.join(' · ')}`
+    : '🔍 Bộ lọc & Nhóm · Tất cả';
 }
 
 function shuffleArray(arr) {
@@ -1459,11 +1904,11 @@ function shuffleArray(arr) {
 
 function updateDirectionUI() {
   if (direction === 'vi-jp') {
-    btnSwapAll.textContent = '⇄ Lật ngược toàn bộ (Việt → Nhật)';
+    btnSwapAll.innerHTML = '<span class="swap-full">⇄ Lật ngược toàn bộ (Việt → Nhật)</span><span class="swap-short">⇄ Việt → Nhật</span>';
     modeDesc.innerHTML = 'Chế độ hiện tại: <strong>Mặt trên: Tiếng Việt</strong> → <strong>Mặt dưới: Tiếng Nhật (Kanji) + Hiragana</strong>';
     hiraFrontWrap.style.display = 'none';
   } else {
-    btnSwapAll.textContent = '⇄ Lật ngược toàn bộ (Nhật → Việt)';
+    btnSwapAll.innerHTML = '<span class="swap-full">⇄ Lật ngược toàn bộ (Nhật → Việt)</span><span class="swap-short">⇄ Nhật → Việt</span>';
     modeDesc.innerHTML = 'Chế độ hiện tại: <strong>Mặt trên: Tiếng Nhật (Kanji)</strong> → <strong>Mặt dưới: Tiếng Việt + Hiragana</strong>';
     hiraFrontWrap.style.display = 'inline-flex';
   }
@@ -1525,12 +1970,16 @@ function renderCard() {
     backBody.innerHTML = '';
     frontStatus.innerHTML = '';
     backStatus.innerHTML = '';
+    btnMarkReview.classList.remove('is-selected');
+    btnMarkKnown.classList.remove('is-selected');
     renderQuickTagBar(null);
     return;
   }
 
   const card = filteredCards[currentIndex];
   const st = progress[card.id] || '';
+  btnMarkReview.classList.toggle('is-selected', st === 'review');
+  btnMarkKnown.classList.toggle('is-selected', st === 'known');
   const showRomaji = chkRomaji.checked;
   const showHiraFront = chkHiraFront.checked;
   const lessonStr = card.lessons.join(' · ');
@@ -1715,12 +2164,146 @@ function createNewGroup() {
 }
 
 // Event Listeners
-flashcard.addEventListener('click', flipCurrent);
+let justSwiped = false;
+flashcard.addEventListener('click', () => {
+  if (justSwiped) return;
+  flipCurrent();
+});
 document.getElementById('btnNext').addEventListener('click', nextCard);
 document.getElementById('btnPrev').addEventListener('click', prevCard);
-document.getElementById('btnMarkKnown').addEventListener('click', () => markCard('known'));
-document.getElementById('btnMarkReview').addEventListener('click', () => markCard('review'));
+btnMarkKnown.addEventListener('click', () => markCard('known'));
+btnMarkReview.addEventListener('click', () => markCard('review'));
 btnSwapAll.addEventListener('click', swapAllCards);
+
+// Mobile Filter Drawer & Quick Shuffle
+btnMobileFilters.addEventListener('click', () => {
+  const isOpen = mobileFiltersPanel.classList.toggle('open');
+  btnMobileFilters.setAttribute('aria-expanded', String(isOpen));
+  mobileFilterChevron.textContent = isOpen ? '▴' : '▾';
+});
+
+btnMobileShuffle.addEventListener('click', () => {
+  btnShuffle.click();
+});
+
+// Hide fixed bottom dock on mobile while typing in search/filter inputs
+searchInput.addEventListener('focus', () => document.body.classList.add('mobile-typing'));
+searchInput.addEventListener('blur', () => document.body.classList.remove('mobile-typing'));
+
+// Touch Swipe Gestures for effortless card switching on mobile
+(function initCardTouchSwipe() {
+  let startX = 0;
+  let startY = 0;
+  let startTime = 0;
+  let deltaX = 0;
+  let isTracking = false;
+  let swipeAxis = null; // 'x' | 'y' | null
+  let isAnimatingSwipe = false;
+
+  function resetIndicators() {
+    swipeIndicatorPrev.classList.remove('visible');
+    swipeIndicatorNext.classList.remove('visible');
+  }
+
+  stage.addEventListener('touchstart', (e) => {
+    if (isAnimatingSwipe || filteredCards.length <= 1 || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    startX = t.clientX;
+    startY = t.clientY;
+    startTime = Date.now();
+    deltaX = 0;
+    swipeAxis = null;
+    isTracking = true;
+    cardSwipeWrap.classList.remove('animating');
+  }, { passive: true });
+
+  stage.addEventListener('touchmove', (e) => {
+    if (!isTracking || e.touches.length !== 1) return;
+    const t = e.touches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+
+    if (!swipeAxis) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      swipeAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? 'x' : 'y';
+    }
+    if (swipeAxis === 'y') return;
+
+    e.preventDefault();
+    deltaX = dx;
+    const dampened = Math.max(-160, Math.min(160, dx * 0.85));
+    const tilt = dampened * 0.03;
+    const fade = Math.max(0.65, 1 - Math.abs(dampened) / 360);
+    cardSwipeWrap.style.transform = `translateX(${dampened}px) rotate(${tilt}deg)`;
+    cardSwipeWrap.style.opacity = String(fade);
+
+    swipeIndicatorNext.classList.toggle('visible', dx < -46);
+    swipeIndicatorPrev.classList.toggle('visible', dx > 46);
+  }, { passive: false });
+
+  function finishSwipe() {
+    if (!isTracking) return;
+    isTracking = false;
+    resetIndicators();
+
+    if (swipeAxis !== 'x') {
+      deltaX = 0;
+      return;
+    }
+
+    const elapsed = Date.now() - startTime;
+    const isQuickFlick = elapsed < 240 && Math.abs(deltaX) >= 32;
+    const shouldSwitch = Math.abs(deltaX) >= 56 || isQuickFlick;
+
+    justSwiped = true;
+    setTimeout(() => { justSwiped = false; }, 280);
+
+    if (!shouldSwitch) {
+      cardSwipeWrap.classList.add('animating');
+      cardSwipeWrap.style.transform = '';
+      cardSwipeWrap.style.opacity = '';
+      return;
+    }
+
+    isAnimatingSwipe = true;
+    const goNext = deltaX < 0;
+    const exitX = goNext ? -240 : 240;
+    const enterX = goNext ? 140 : -140;
+
+    cardSwipeWrap.classList.add('animating');
+    cardSwipeWrap.style.transform = `translateX(${exitX}px) rotate(${goNext ? -6 : 6}deg)`;
+    cardSwipeWrap.style.opacity = '0';
+
+    setTimeout(() => {
+      if (goNext) nextCard();
+      else prevCard();
+
+      cardSwipeWrap.classList.remove('animating');
+      cardSwipeWrap.style.transform = `translateX(${enterX}px)`;
+      cardSwipeWrap.style.opacity = '0';
+
+      // Force reflow then slide new card smoothly to center
+      void cardSwipeWrap.offsetWidth;
+      cardSwipeWrap.classList.add('animating');
+      cardSwipeWrap.style.transform = '';
+      cardSwipeWrap.style.opacity = '';
+
+      setTimeout(() => {
+        cardSwipeWrap.classList.remove('animating');
+        isAnimatingSwipe = false;
+      }, 220);
+    }, 150);
+  }
+
+  stage.addEventListener('touchend', finishSwipe, { passive: true });
+  stage.addEventListener('touchcancel', () => {
+    isTracking = false;
+    resetIndicators();
+    cardSwipeWrap.classList.add('animating');
+    cardSwipeWrap.style.transform = '';
+    cardSwipeWrap.style.opacity = '';
+  }, { passive: true });
+})();
 
 // Group Filter Click
 groupFilterPills.addEventListener('click', (e) => {
@@ -1754,6 +2337,8 @@ btnShuffle.addEventListener('click', () => {
   isShuffled = !isShuffled;
   btnShuffle.classList.toggle('btn-active', isShuffled);
   btnShuffle.textContent = isShuffled ? '🔀 Đang xáo trộn' : '🔀 Xáo trộn';
+  btnMobileShuffle.classList.toggle('btn-active', isShuffled);
+  btnMobileShuffle.textContent = isShuffled ? '🔀 Đang xáo' : '🔀 Xáo trộn';
   applyFilters(true);
 });
 
@@ -1761,6 +2346,7 @@ btnViewToggle.addEventListener('click', () => {
   isListView = !isListView;
   studyView.classList.toggle('hidden', isListView);
   listView.classList.toggle('active', isListView);
+  mainEl.classList.toggle('list-mode', isListView);
   btnViewToggle.textContent = isListView ? '🃏 Chế độ thẻ' : '☰ Danh sách';
   render();
 });
@@ -1788,6 +2374,7 @@ listBody.addEventListener('click', (e) => {
   isListView = false;
   studyView.classList.remove('hidden');
   listView.classList.remove('active');
+  mainEl.classList.remove('list-mode');
   btnViewToggle.textContent = '☰ Danh sách';
   renderCard();
 });
@@ -1828,6 +2415,8 @@ sortSelect.addEventListener('change', () => {
     isShuffled = false;
     btnShuffle.classList.remove('btn-active');
     btnShuffle.textContent = '🔀 Xáo trộn';
+    btnMobileShuffle.classList.remove('btn-active');
+    btnMobileShuffle.textContent = '🔀 Xáo trộn';
   }
   applyFilters(true);
 });
